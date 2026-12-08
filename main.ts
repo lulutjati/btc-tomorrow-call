@@ -25,7 +25,7 @@
 // recovery structure breaks: a daily close below $45,800, just under the
 // 7 Dec low ($45,867).
 
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const MONTHS = [
@@ -84,7 +84,16 @@ if (
 
 const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 mkdirSync(outputDir, { recursive: true });
-writeFileSync(join(outputDir, 'entry.txt'), CALL, 'utf8');
+const entryPath = join(outputDir, 'entry.txt');
+writeFileSync(entryPath, CALL, 'utf8');
+
+// Read the file back: the graded artifact is the file on disk, so verify
+// it is byte-for-byte the call the guard approved — no trailing newline,
+// no encoding surprise — rather than trusting the write.
+const written = readFileSync(entryPath, 'utf8');
+if (written !== CALL) {
+  throw new Error('entry.txt on disk differs from the approved call');
+}
 
 console.log(`wrote entry.txt (${CALL.length} characters)`);
 console.log(CALL);
